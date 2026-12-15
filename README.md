@@ -1,17 +1,50 @@
-## My Project
+# AWS Assurance Evidence Connectors (sample)
 
-TODO: Fill this README out!
+AWS Assurance measures how your environment meets a compliance framework. It collects evidence from your AWS resources, evaluates it against each control, and lets you link documents as evidence where a control needs them. For documents, it natively connects to GitHub, SharePoint, and Amazon S3 (see [AWS Assurance evidence connections](https://docs.aws.amazon.com/assurance/latest/userguide/third-party-connections.html)).
 
-Be sure to:
+This sample extends that set with connectors for more tools your GRC and compliance teams already use. It collects evidence from those tools and sends it to AWS Assurance, which links each item to the framework controls it supports. You run it in your own AWS account. It reads from your source tools only, and every connector credential is held in AWS Secrets Manager.
 
-* Change the title in this README
-* Edit your repository description on GitHub
+You choose what to collect in either of two ways, or both:
+
+- **Source links**: you give the solution a list of links at deploy time, and it collects them on each scheduled run.
+- **Control comments**: a teammate pastes a link into a comment on an Assurance control, and the solution collects that link and attaches the evidence to that control. This mode is off until you turn it on at deploy time.
+
+## Connectors
+
+| Connector | Collects |
+|---|---|
+| Confluence | Pages and their child pages |
+| Jira | Issues |
+| Google Drive | Docs, Sheets, Slides, files, and folders |
+| HCP Terraform | Workspace and organization settings, policy results, and run history |
+
+## What is in this repository
+
+| Folder | Contents |
+|---|---|
+| `library/` | The Python package that collects evidence and uploads it. Start here to see how the connectors work. |
+| `cloudformation/` | Deploy with AWS CloudFormation. |
+| `terraform/` | Deploy with Terraform: apply the included configuration as-is, or call the module from your own Terraform. |
+| `CONNECTOR-SETUP.md` | The credentials and permissions each connector needs. |
+
+## Get started
+
+1. Read `CONNECTOR-SETUP.md` and set up the connectors you want.
+2. Store each connector credential in AWS Secrets Manager.
+3. Choose a deployment and follow its README:
+   - CloudFormation: `cloudformation/README.md`
+   - Terraform: `terraform/README.md`
+
+Both deployments build the package from `library/` in this repository, so clone the whole repository before you deploy.
 
 ## Security
 
-See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
+The solution reads from your source tools and writes evidence to AWS Assurance. It does not change your source tools. Connector credentials are read from AWS Secrets Manager and are never written to code or deployment state.
+
+## Sample code
+
+This is sample code for non-production use. Work with your security and legal teams to meet your organization's security, regulatory, and compliance requirements before you deploy it.
 
 ## License
 
-This library is licensed under the MIT-0 License. See the LICENSE file.
-
+This project is licensed under the MIT-0 License. See `LICENSE`.

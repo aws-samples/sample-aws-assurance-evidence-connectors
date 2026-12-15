@@ -1,0 +1,1276 @@
+{
+  "metadata": {
+    "apiVersion": "2022-07-26",
+    "auth": [
+      "aws.auth#sigv4"
+    ],
+    "endpointPrefix": "assurance",
+    "protocol": "smithy-rpc-v2-cbor",
+    "protocols": [
+      "smithy-rpc-v2-cbor"
+    ],
+    "serviceFullName": "AWS Assurance",
+    "serviceId": "Assurance",
+    "signatureVersion": "v4",
+    "signingName": "assurance",
+    "targetPrefix": "Assurance",
+    "uid": "assurance-2022-07-26"
+  },
+  "operations": {
+    "BatchGetComment": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "BatchGetCommentInput"
+      },
+      "name": "BatchGetComment",
+      "output": {
+        "shape": "BatchGetCommentOutput"
+      }
+    },
+    "CreateComment": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "ConflictException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "CreateCommentInput"
+      },
+      "name": "CreateComment",
+      "output": {
+        "shape": "CreateCommentOutput"
+      }
+    },
+    "GetAssessment": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "GetAssessmentInput"
+      },
+      "name": "GetAssessment",
+      "output": {
+        "shape": "GetAssessmentOutput"
+      }
+    },
+    "GetEvidence": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "GetEvidenceInput"
+      },
+      "name": "GetEvidence",
+      "output": {
+        "shape": "GetEvidenceOutput"
+      }
+    },
+    "ListComments": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "ListCommentsInput"
+      },
+      "name": "ListComments",
+      "output": {
+        "shape": "ListCommentsOutput"
+      }
+    },
+    "ListControlGroups": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "ListControlGroupsInput"
+      },
+      "name": "ListControlGroups",
+      "output": {
+        "shape": "ListControlGroupsOutput"
+      }
+    },
+    "ListControls": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "ListControlsInput"
+      },
+      "name": "ListControls",
+      "output": {
+        "shape": "ListControlsOutput"
+      }
+    },
+    "PutEvidence": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "PutEvidenceInput"
+      },
+      "name": "PutEvidence",
+      "output": {
+        "shape": "PutEvidenceOutput"
+      }
+    },
+    "StartAssessment": {
+      "errors": [
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "StartAssessmentInput"
+      },
+      "name": "StartAssessment",
+      "output": {
+        "shape": "StartAssessmentOutput"
+      }
+    },
+    "UpdateEvidence": {
+      "errors": [
+        {
+          "shape": "ValidationException"
+        },
+        {
+          "shape": "ResourceNotFoundException"
+        },
+        {
+          "shape": "AccessDeniedException"
+        },
+        {
+          "shape": "InternalServerException"
+        },
+        {
+          "shape": "ThrottlingException"
+        },
+        {
+          "shape": "ConflictException"
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "UpdateEvidenceInput"
+      },
+      "name": "UpdateEvidence",
+      "output": {
+        "shape": "UpdateEvidenceOutput"
+      }
+    }
+  },
+  "shapes": {
+    "AccessDeniedException": {
+      "error": {
+        "httpStatusCode": 403,
+        "senderFault": true
+      },
+      "exception": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "type": "structure"
+    },
+    "AssessmentId": {
+      "max": 128,
+      "min": 1,
+      "type": "string"
+    },
+    "BatchGetCommentError": {
+      "members": {
+        "code": {
+          "shape": "String"
+        },
+        "key": {
+          "shape": "CommentKey"
+        },
+        "message": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "key",
+        "code",
+        "message"
+      ],
+      "type": "structure"
+    },
+    "BatchGetCommentErrorList": {
+      "max": 100,
+      "member": {
+        "shape": "BatchGetCommentError"
+      },
+      "type": "list"
+    },
+    "BatchGetCommentInput": {
+      "members": {
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "keys": {
+          "shape": "CommentKeyList"
+        },
+        "project": {
+          "shape": "ProjectName"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "project",
+        "keys"
+      ],
+      "type": "structure"
+    },
+    "BatchGetCommentOutput": {
+      "members": {
+        "comments": {
+          "shape": "CommentList"
+        },
+        "errors": {
+          "shape": "BatchGetCommentErrorList"
+        }
+      },
+      "required": [
+        "comments",
+        "errors"
+      ],
+      "type": "structure"
+    },
+    "Comment": {
+      "members": {
+        "addedBy": {
+          "shape": "String"
+        },
+        "commentId": {
+          "shape": "CommentId"
+        },
+        "content": {
+          "shape": "CommentContent"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "createdAt": {
+          "shape": "Timestamp"
+        },
+        "environment": {
+          "shape": "String"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "taskId": {
+          "shape": "String"
+        },
+        "updatedAt": {
+          "shape": "Timestamp"
+        }
+      },
+      "required": [
+        "environment",
+        "project",
+        "framework",
+        "frameworkVersion",
+        "controlId",
+        "commentId",
+        "content"
+      ],
+      "type": "structure"
+    },
+    "CommentContent": {
+      "max": 4096,
+      "min": 1,
+      "sensitive": true,
+      "type": "string"
+    },
+    "CommentFilter": {
+      "members": {
+        "name": {
+          "shape": "String"
+        },
+        "values": {
+          "shape": "FilterValueList"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "type": "structure"
+    },
+    "CommentFilterList": {
+      "max": 20,
+      "member": {
+        "shape": "CommentFilter"
+      },
+      "min": 1,
+      "type": "list"
+    },
+    "CommentId": {
+      "max": 256,
+      "min": 1,
+      "type": "string"
+    },
+    "CommentKey": {
+      "members": {
+        "commentId": {
+          "shape": "CommentId"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        }
+      },
+      "required": [
+        "framework",
+        "frameworkVersion",
+        "controlId",
+        "commentId"
+      ],
+      "type": "structure"
+    },
+    "CommentKeyList": {
+      "max": 100,
+      "member": {
+        "shape": "CommentKey"
+      },
+      "min": 1,
+      "type": "list"
+    },
+    "CommentList": {
+      "max": 100,
+      "member": {
+        "shape": "Comment"
+      },
+      "type": "list"
+    },
+    "CommentSummary": {
+      "members": {
+        "commentId": {
+          "shape": "CommentId"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "environment": {
+          "shape": "String"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "taskId": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "environment",
+        "project",
+        "framework",
+        "frameworkVersion",
+        "controlId",
+        "commentId"
+      ],
+      "type": "structure"
+    },
+    "CommentSummaryList": {
+      "max": 1000,
+      "member": {
+        "shape": "CommentSummary"
+      },
+      "type": "list"
+    },
+    "ConflictException": {
+      "error": {
+        "httpStatusCode": 409,
+        "senderFault": true
+      },
+      "exception": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "type": "structure"
+    },
+    "ControlGroupSummary": {
+      "members": {
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "description": {
+          "shape": "String"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "status": {
+          "shape": "String"
+        },
+        "title": {
+          "shape": "String"
+        },
+        "type": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "type",
+        "controlId",
+        "title"
+      ],
+      "type": "structure"
+    },
+    "ControlGroupSummaryList": {
+      "max": 1000,
+      "member": {
+        "shape": "ControlGroupSummary"
+      },
+      "type": "list"
+    },
+    "ControlID": {
+      "max": 256,
+      "min": 1,
+      "type": "string"
+    },
+    "ControlReference": {
+      "members": {
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        }
+      },
+      "required": [
+        "framework",
+        "frameworkVersion",
+        "controlId"
+      ],
+      "type": "structure"
+    },
+    "ControlReferenceList": {
+      "max": 100,
+      "member": {
+        "shape": "ControlReference"
+      },
+      "type": "list"
+    },
+    "ControlSummary": {
+      "members": {
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "description": {
+          "shape": "String"
+        },
+        "status": {
+          "shape": "String"
+        },
+        "title": {
+          "shape": "String"
+        },
+        "type": {
+          "shape": "String"
+        },
+        "workflowType": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "structure"
+    },
+    "ControlSummaryList": {
+      "max": 1000,
+      "member": {
+        "shape": "ControlSummary"
+      },
+      "type": "list"
+    },
+    "CreateCommentInput": {
+      "members": {
+        "content": {
+          "shape": "CommentContent"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "taskId": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "project",
+        "framework",
+        "frameworkVersion",
+        "controlId"
+      ],
+      "type": "structure"
+    },
+    "CreateCommentOutput": {
+      "members": {
+        "commentId": {
+          "shape": "CommentId"
+        }
+      },
+      "required": [
+        "commentId"
+      ],
+      "type": "structure"
+    },
+    "EnvironmentArn": {
+      "max": 2048,
+      "min": 3,
+      "type": "string"
+    },
+    "EvidenceContent": {
+      "max": 10485760,
+      "min": 1,
+      "sensitive": true,
+      "type": "blob"
+    },
+    "EvidenceDescription": {
+      "max": 4096,
+      "sensitive": true,
+      "type": "string"
+    },
+    "EvidenceId": {
+      "max": 256,
+      "min": 1,
+      "type": "string"
+    },
+    "EvidenceReference": {
+      "max": 2048,
+      "sensitive": true,
+      "type": "string"
+    },
+    "EvidenceStatus": {
+      "enum": [
+        "VALID",
+        "SCANNING",
+        "QUARANTINED",
+        "SCAN_FAILED",
+        "NOT_AUTO_ANALYZED",
+        "VALID_AUTO_ANALYZED"
+      ],
+      "type": "string"
+    },
+    "EvidenceTitle": {
+      "max": 1024,
+      "min": 1,
+      "sensitive": true,
+      "type": "string"
+    },
+    "FilterValueList": {
+      "max": 20,
+      "member": {
+        "shape": "String"
+      },
+      "min": 1,
+      "type": "list"
+    },
+    "Float": {
+      "type": "float"
+    },
+    "FrameworkName": {
+      "type": "string"
+    },
+    "FrameworkVersion": {
+      "type": "string"
+    },
+    "GetAssessmentInput": {
+      "members": {
+        "assessmentId": {
+          "shape": "AssessmentId"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "project": {
+          "shape": "ProjectName"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "framework",
+        "frameworkVersion",
+        "controlId",
+        "project",
+        "assessmentId"
+      ],
+      "type": "structure"
+    },
+    "GetAssessmentOutput": {
+      "members": {
+        "assessmentId": {
+          "shape": "AssessmentId"
+        },
+        "context": {
+          "shape": "String"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "createdAt": {
+          "shape": "Timestamp"
+        },
+        "environment": {
+          "shape": "String"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "lastUpdatedAt": {
+          "shape": "Timestamp"
+        },
+        "outcomePercentage": {
+          "shape": "Float"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "result": {
+          "sensitive": true,
+          "shape": "String"
+        },
+        "status": {
+          "shape": "String"
+        }
+      },
+      "required": [
+        "assessmentId",
+        "status"
+      ],
+      "type": "structure"
+    },
+    "GetEvidenceInput": {
+      "members": {
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "evidenceId": {
+          "shape": "String"
+        },
+        "evidenceVersion": {
+          "locationName": "version",
+          "shape": "Integer"
+        },
+        "project": {
+          "shape": "ProjectName"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "evidenceId",
+        "project"
+      ],
+      "type": "structure"
+    },
+    "GetEvidenceOutput": {
+      "members": {
+        "checksum": {
+          "shape": "String"
+        },
+        "createdAt": {
+          "shape": "Timestamp"
+        },
+        "description": {
+          "shape": "EvidenceDescription"
+        },
+        "evidenceId": {
+          "shape": "String"
+        },
+        "linkedControls": {
+          "shape": "ControlReferenceList"
+        },
+        "reference": {
+          "shape": "EvidenceReference"
+        },
+        "status": {
+          "shape": "EvidenceStatus"
+        },
+        "title": {
+          "shape": "EvidenceTitle"
+        },
+        "updatedAt": {
+          "shape": "Timestamp"
+        },
+        "uploadedBy": {
+          "shape": "String"
+        },
+        "version": {
+          "shape": "Integer"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "version",
+        "title"
+      ],
+      "type": "structure"
+    },
+    "Integer": {
+      "type": "integer"
+    },
+    "InternalServerException": {
+      "error": {
+        "httpStatusCode": 500
+      },
+      "exception": true,
+      "fault": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "type": "structure"
+    },
+    "ListCommentsInput": {
+      "members": {
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "filters": {
+          "shape": "CommentFilterList"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "maxResults": {
+          "shape": "MaxResults"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        },
+        "project": {
+          "shape": "ProjectName"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "project",
+        "framework",
+        "frameworkVersion",
+        "controlId"
+      ],
+      "type": "structure"
+    },
+    "ListCommentsOutput": {
+      "members": {
+        "comments": {
+          "shape": "CommentSummaryList"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        }
+      },
+      "required": [
+        "comments"
+      ],
+      "type": "structure"
+    },
+    "ListControlGroupsInput": {
+      "members": {
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "maxResults": {
+          "shape": "MaxResults"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "framework",
+        "frameworkVersion"
+      ],
+      "type": "structure"
+    },
+    "ListControlGroupsOutput": {
+      "members": {
+        "controlGroups": {
+          "shape": "ControlGroupSummaryList"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        }
+      },
+      "required": [
+        "controlGroups"
+      ],
+      "type": "structure"
+    },
+    "ListControlsInput": {
+      "members": {
+        "controlGroupId": {
+          "shape": "ControlID"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "maxResults": {
+          "shape": "MaxResults"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "framework",
+        "frameworkVersion",
+        "controlGroupId"
+      ],
+      "type": "structure"
+    },
+    "ListControlsOutput": {
+      "members": {
+        "controls": {
+          "shape": "ControlSummaryList"
+        },
+        "nextToken": {
+          "shape": "PaginationToken"
+        }
+      },
+      "required": [
+        "controls"
+      ],
+      "type": "structure"
+    },
+    "MaxResults": {
+      "max": 1000,
+      "min": 1,
+      "type": "integer"
+    },
+    "PaginationToken": {
+      "max": 1000,
+      "type": "string"
+    },
+    "ProjectName": {
+      "type": "string"
+    },
+    "LinkMode": {
+      "type": "string",
+      "enum": [
+        "AUTO",
+        "MANUAL",
+        "DISABLED"
+      ]
+    },
+    "PutEvidenceInput": {
+      "members": {
+        "content": {
+          "shape": "EvidenceContent"
+        },
+        "contentMIMEType": {
+          "shape": "String"
+        },
+        "controlReferences": {
+          "shape": "ControlReferenceList"
+        },
+        "description": {
+          "shape": "EvidenceDescription"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "evidenceId": {
+          "shape": "EvidenceId"
+        },
+        "linkMode": {
+          "shape": "LinkMode"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "reference": {
+          "shape": "EvidenceReference"
+        },
+        "title": {
+          "shape": "EvidenceTitle"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "project"
+      ],
+      "type": "structure"
+    },
+    "PutEvidenceOutput": {
+      "members": {
+        "evidenceId": {
+          "shape": "EvidenceId"
+        },
+        "version": {
+          "shape": "Integer"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "version"
+      ],
+      "type": "structure"
+    },
+    "ResourceNotFoundException": {
+      "error": {
+        "httpStatusCode": 404,
+        "senderFault": true
+      },
+      "exception": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "type": "structure"
+    },
+    "StartAssessmentInput": {
+      "members": {
+        "context": {
+          "max": 2000,
+          "shape": "String"
+        },
+        "controlId": {
+          "shape": "ControlID"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "framework": {
+          "shape": "FrameworkName"
+        },
+        "frameworkVersion": {
+          "shape": "FrameworkVersion"
+        },
+        "project": {
+          "shape": "ProjectName"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "framework",
+        "frameworkVersion",
+        "project"
+      ],
+      "type": "structure"
+    },
+    "StartAssessmentOutput": {
+      "members": {
+        "assessmentId": {
+          "shape": "AssessmentId"
+        }
+      },
+      "type": "structure"
+    },
+    "String": {
+      "type": "string"
+    },
+    "ThrottlingException": {
+      "error": {
+        "httpStatusCode": 429,
+        "senderFault": true
+      },
+      "exception": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "retryable": {
+        "throttling": true
+      },
+      "type": "structure"
+    },
+    "Timestamp": {
+      "type": "timestamp"
+    },
+    "UpdateEvidenceInput": {
+      "members": {
+        "addControlReferenceLinks": {
+          "shape": "ControlReferenceList"
+        },
+        "description": {
+          "shape": "EvidenceDescription"
+        },
+        "environmentArn": {
+          "shape": "EnvironmentArn"
+        },
+        "evidenceId": {
+          "shape": "EvidenceId"
+        },
+        "project": {
+          "shape": "ProjectName"
+        },
+        "reanalyze": {
+          "shape": "String"
+        },
+        "removeControlReferenceLinks": {
+          "shape": "ControlReferenceList"
+        },
+        "title": {
+          "shape": "EvidenceTitle"
+        }
+      },
+      "required": [
+        "environmentArn",
+        "project",
+        "evidenceId"
+      ],
+      "type": "structure"
+    },
+    "UpdateEvidenceOutput": {
+      "members": {},
+      "type": "structure"
+    },
+    "ValidationException": {
+      "error": {
+        "httpStatusCode": 400,
+        "senderFault": true
+      },
+      "exception": true,
+      "members": {
+        "message": {
+          "shape": "String"
+        }
+      },
+      "type": "structure"
+    }
+  },
+  "version": "2.0"
+}

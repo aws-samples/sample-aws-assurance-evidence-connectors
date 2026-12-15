@@ -1,0 +1,33 @@
+# Build output: the Lambda deployment package.
+/build
+
+# Terraform state. It records every environment variable of the function.
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.tfstate.lock.info
+crash.log
+crash.*.log
+
+# Real values: account id, project, mailbox. Only terraform.tfvars.example is committed.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Plan output is as sensitive as state.
+*.tfplan
+*.tfplan.*
+
+# The root's .terraform.lock.hcl is committed: it pins provider versions and
+# records a checksum per platform. The module's is ignored — a child module's
+# lock file can only disagree with the root's. It appears at all because
+# `terraform test` inits the module directory, and init regenerates it.
+modules/**/.terraform.lock.hcl
+
+# Credentials, in case one is ever staged here by accident.
+*.pem
+*.p12
+credentials.json
+sa-key.json
+*-key.json
+__pycache__/

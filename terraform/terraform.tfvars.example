@@ -1,0 +1,66 @@
+# Copy this file to terraform.tfvars and fill it in. terraform.tfvars is
+# gitignored because it names an account, a project and an email address. Only
+# this example is committed.
+#
+# No API token goes in this file, or in any file. Terraform creates one empty
+# Secrets Manager secret per connector, and you fill it once after the first
+# apply. See the README.
+
+region = "us-west-2"
+
+# Extra tags for every resource that supports them, merged over the deployment's
+# own Application and ManagedBy tags.
+# tags = { "cost-center" = "my-team" }
+
+environment_arn = "arn:aws:assurance:us-west-2:111122223333:environment/00000000-0000-0000-0000-000000000000"
+project         = "my-project"
+
+# The documents to collect. A link is a document, or a folder, page
+# tree or organization that is collected as a whole. Each document
+# is uploaded with linkMode=AUTO, so AWS Assurance links it to controls.
+source_links = [
+  # "https://drive.google.com/drive/folders/your-folder-id",
+]
+
+# The sweep checks every collected document and refreshes the ones that changed.
+# sweep_enabled        = true
+# sweep_interval_hours = 24
+
+# Comment mode, off by default: also collect the documents that comments on
+# controls link, and link each to that control. sweep reads the comments on
+# the schedule. create-trail also runs at once on a new comment, through a
+# CloudTrail trail that records only Assurance comment events for this
+# environment. existing-log-group does the same through the log group of a
+# trail you already have. In comment mode, framework and framework_version
+# are required. They name the framework, enabled in the project, whose
+# comments are read.
+# comment_trigger                 = "create-trail"
+# existing_comment_log_group_name = "/aws/cloudtrail/my-org-trail"
+# framework                       = "AWS:CIS-Security-Controls"
+# framework_version               = "8.1"
+
+# state_bucket and state_prefix from earlier releases are deprecated and
+# ignored. The function keeps no state of its own; you can delete them here.
+
+# Jira and Confluence. One Atlassian token serves both, so one secret is
+# created. Leave both unset to deploy without Jira and Confluence.
+# atlassian_site  = "https://example.atlassian.net"
+# atlassian_email = "compliance@example.com"
+
+# Google Drive. The secret holds a Google service-account JSON key; the
+# service account needs Viewer on the Drive folders holding your documents.
+# gdrive_enabled = true
+
+# HCP Terraform or Terraform Enterprise. The secret holds a team API token, or
+# on HCP Terraform Free an organization token. See CONNECTOR-SETUP.md.
+# terraform_enabled = true
+# For Terraform Enterprise only:
+# terraform_host = "tfe.example.com"
+
+# Comment mode only. Every control in the framework is watched by default.
+# Narrow this only to debug: with a fixed list, a control someone forgot to add
+# looks exactly like a broken import, and nothing reports the difference.
+# control_ids = ["5.1"]
+
+# If your account requires customer managed KMS keys.
+# kms_key_arn = "arn:aws:kms:us-west-2:111122223333:key/00000000-0000-0000-0000-000000000000"

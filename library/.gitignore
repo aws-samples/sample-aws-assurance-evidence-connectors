@@ -1,0 +1,31 @@
+# `build/` directory in the package root
+/build
+
+__pycache__/
+.pytest_cache/
+
+# setuptools build artifact from `pip install -e .`
+*.egg-info/
+
+# virtual environment
+.venv/
+
+# build output from `python -m build`
+dist/
+
+# `make wheel` builds here and removes it on success; a failed run may leave
+# it behind.
+.wheeltest/
+
+# Credentials. An operator may create a Google service-account JSON key in
+# this directory, so the likely filenames are listed explicitly.
+#
+# Not `*.json`: connectors.json is meant to be committed, and that is safe
+# because the config format accepts only a reference (`env:NAME`,
+# `secretsmanager:arn:...`) and the loader refuses a literal key.
+sa-key.json
+*-key.json
+service-account*.json
+*.pem
+credentials.json
+client_secret*.json

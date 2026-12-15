@@ -1,0 +1,8 @@
+# Build output: the Lambda deployment zip and the packaged template.
+/build
+
+# Your deployment values. Only parameters.example.env is committed.
+parameters.env
+
+__pycache__/
+*.pyc
