@@ -1,7 +1,7 @@
 # Standard Python packaging: `pip install .` in a virtual environment.
 
 [build-system]
-requires = ["setuptools==80.10.2"]
+requires = ["setuptools==84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
