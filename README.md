@@ -1,8 +1,8 @@
 # AWS Assurance Evidence Connectors (sample)
 
-AWS Assurance measures how your environment meets a compliance framework. It collects evidence from your AWS resources, evaluates it against each control, and lets you link documents as evidence where a control needs them. For documents, it natively connects to GitHub, SharePoint, and Amazon S3 (see [AWS Assurance evidence connections](https://docs.aws.amazon.com/assurance/latest/userguide/third-party-connections.html)).
+AWS Assurance is an AI-powered governance, risk, and compliance (GRC) service. It gives you always-on audit readiness across regulatory frameworks such as SOC 2, PCI DSS, NIST SP 800-53, and FedRAMP, and across your own custom frameworks. For document evidence, it natively connects to GitHub, SharePoint, and Amazon S3 (see [AWS Assurance evidence connections](https://docs.aws.amazon.com/assurance/latest/userguide/third-party-connections.html)).
 
-This sample extends that set with connectors for more tools your GRC and compliance teams already use. It collects evidence from those tools and sends it to AWS Assurance, which links each item to the framework controls it supports. You run it in your own AWS account. It reads from your source tools only, and every connector credential is held in AWS Secrets Manager.
+This sample extends that set with connectors for more tools your GRC and compliance teams already use. It collects evidence from those tools and sends it to AWS Assurance, which links each item to the controls it is relevant to. You run it in your own AWS account. It reads from your source tools only, and every connector credential is held in AWS Secrets Manager.
 
 You choose what to collect in either of two ways, or both:
 
