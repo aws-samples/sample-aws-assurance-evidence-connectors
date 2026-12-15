@@ -1,0 +1,54 @@
+# Install once with `pre-commit install`, or run everything with `make lint`.
+#
+# gitleaks and detect-aws-credentials are not decoration here. This module's
+# whole reason for creating empty Secrets Manager secrets is that an API token
+# must never reach a file, and terraform.tfvars sits one careless paste away
+# from being committed.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+      - id: check-added-large-files
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: detect-aws-credentials
+        args: ["--allow-missing-credentials"]
+      - id: end-of-file-fixer
+
+  - repo: https://github.com/zricethezav/gitleaks
+    rev: v8.18.2
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/bridgecrewio/checkov.git
+    rev: 3.2.43
+    hooks:
+      - id: checkov
+        args:
+          - --config-file
+          - .checkov.yaml
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.88.3
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_validate
+        args:
+          - --hook-config=--retry-once-with-cleanup=true
+      - id: terraform_docs
+        args:
+          - --args=--config=.terraform-docs.yaml
+      - id: terraform_tflint
+        args:
+          - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
+
+  - repo: https://github.com/koalaman/shellcheck-precommit
+    rev: v0.10.0
+    hooks:
+      - id: shellcheck

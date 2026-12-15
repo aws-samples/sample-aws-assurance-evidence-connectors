@@ -1,0 +1,209 @@
+{
+  "_comment": [
+    "Inputs to scripts/attribution.py that wheel metadata cannot supply.",
+    "license_overrides: the package's METADATA names its license loosely ('BSD', 'Apache 2.0'). The override is the SPDX id read off the bundled license file; 'basis' says how.",
+    "static: code compiled into a bundled binary with no dist-info of its own, found by inspecting the binaries. An entry with 'detect' is documented only when one of its markers is in that binary, unless it has a 'variant': cryptography is built against AWS-LC for the prebuilt zip and against OpenSSL on public PyPI, and both builds are always documented so the file does not depend on the build host.",
+    "binary_scans: the check fails when a scanned binary holds none of require_one_of (a library no entry describes) or a Rust crate path no detected entry claims. Re-check when cryptography or cffi changes version.",
+    "files: top-level zip entries that no dist-info RECORD owns. Every entry in the zip must be owned by a package or listed here; null means first-party."
+  ],
+  "first_party": [
+    "assurance-evidence-import"
+  ],
+  "license_overrides": {
+    "google-auth": {
+      "license": "Apache-2.0",
+      "basis": "METADATA says 'Apache 2.0'; licenses/LICENSE is Apache License 2.0"
+    },
+    "pdfme": {
+      "license": "MIT",
+      "basis": "METADATA has no License field; the classifier and licenses/LICENSE are the MIT License"
+    },
+    "pyasn1_modules": {
+      "license": "BSD-2-Clause",
+      "basis": "licenses/LICENSE.txt has two clauses and no endorsement clause"
+    }
+  },
+  "static": [
+    {
+      "name": "AWS-LC",
+      "version": "4.0.0",
+      "license": "Apache-2.0 AND ISC AND OpenSSL AND MIT AND BSD-3-Clause AND CC0-1.0",
+      "within": "cryptography",
+      "variant": "prebuilt zip (AWS-LC)",
+      "url": "https://github.com/aws/aws-lc/tree/v4.0.0",
+      "license_files": [
+        "aws-lc-4.0.0-LICENSE"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "compatible; AWS-LC 4.0.0)"
+        ]
+      }
+    },
+    {
+      "name": "OpenSSL",
+      "version": "3.5.6",
+      "license": "Apache-2.0",
+      "within": "cryptography",
+      "url": "https://github.com/openssl/openssl/tree/openssl-3.5.6",
+      "license_files": [
+        "openssl-3.5.6-LICENSE"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "OpenSSL 3.5.6 "
+        ]
+      },
+      "variant": "public PyPI build (OpenSSL)"
+    },
+    {
+      "name": "asn1 (Rust crate)",
+      "version": "0.22.0",
+      "license": "BSD-3-Clause",
+      "within": "cryptography",
+      "url": "https://github.com/alex/rust-asn1",
+      "license_files": [
+        "rust-asn1-0.22.0-LICENSE"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "asn1-0.22.0"
+        ]
+      }
+    },
+    {
+      "name": "base64 (Rust crate)",
+      "version": "0.22.1",
+      "license": "MIT OR Apache-2.0",
+      "within": "cryptography",
+      "url": "https://github.com/marshallpierce/rust-base64",
+      "license_files": [
+        "rust-base64-0.22.1-LICENSE-MIT"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "base64-0.22.1"
+        ]
+      }
+    },
+    {
+      "name": "once_cell (Rust crate)",
+      "version": "1.21.3",
+      "license": "MIT OR Apache-2.0",
+      "within": "cryptography",
+      "url": "https://github.com/matklad/once_cell",
+      "license_files": [
+        "rust-once_cell-1.21.3-LICENSE-MIT"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "once_cell-1.21.3"
+        ]
+      }
+    },
+    {
+      "name": "openssl (Rust crate)",
+      "version": "0.10.74",
+      "license": "Apache-2.0",
+      "within": "cryptography",
+      "url": "https://github.com/rust-openssl/rust-openssl",
+      "license_files": [
+        "rust-openssl-0.10.74-LICENSE"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "openssl-0.10.74"
+        ]
+      }
+    },
+    {
+      "name": "openssl-sys (Rust crate)",
+      "version": "0.9.110",
+      "license": "MIT",
+      "within": "cryptography",
+      "url": "https://github.com/rust-openssl/rust-openssl",
+      "license_files": [
+        "rust-openssl-sys-0.9.110-LICENSE-MIT"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "openssl-sys-0.9.110"
+        ]
+      },
+      "variant": "public PyPI build (OpenSSL)"
+    },
+    {
+      "name": "pem (Rust crate)",
+      "version": "3.0.5",
+      "license": "MIT",
+      "within": "cryptography",
+      "url": "https://github.com/jcreekmore/pem-rs",
+      "license_files": [
+        "rust-pem-3.0.5-LICENSE"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "pem-3.0.5"
+        ]
+      }
+    },
+    {
+      "name": "pyo3 and pyo3-ffi (Rust crates)",
+      "version": "0.26.0",
+      "license": "MIT OR Apache-2.0",
+      "within": "cryptography",
+      "url": "https://github.com/pyo3/pyo3",
+      "license_files": [
+        "rust-pyo3-0.26.0-LICENSE-MIT"
+      ],
+      "detect": {
+        "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+        "markers": [
+          "pyo3-0.26.0",
+          "pyo3-ffi-0.26.0"
+        ]
+      }
+    },
+    {
+      "name": "libffi",
+      "version": "as built into the cffi 2.1.1 manylinux wheel",
+      "license": "MIT",
+      "within": "cffi",
+      "url": "https://github.com/libffi/libffi",
+      "license_files": [
+        "libffi-LICENSE"
+      ]
+    }
+  ],
+  "files": {
+    "fonts": {
+      "name": "DejaVu Fonts",
+      "version": "2.x, four DejaVu Sans faces copied from the build host",
+      "license": "Bitstream-Vera",
+      "url": "https://dejavu-fonts.github.io/",
+      "license_files": [
+        "../dejavu-fonts-LICENSE"
+      ]
+    },
+    "fixtures": null,
+    "THIRD-PARTY-LICENSES.txt": null
+  },
+  "binary_scans": [
+    {
+      "path": "cryptography/hazmat/bindings/_rust.abi3.so",
+      "pattern": "registry/src/[^/]+/([A-Za-z0-9_-]+-[0-9]+\\.[0-9]+\\.[0-9]+)",
+      "require_one_of": [
+        "compatible; AWS-LC 4.0.0)",
+        "OpenSSL 3.5.6 "
+      ]
+    }
+  ]
+}

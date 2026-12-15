@@ -1,0 +1,20 @@
+{
+  "connectors": {
+    "confluence": {
+      "site": "https://<your-site>.atlassian.net",
+      "email": "<service-account-email>",
+      "token": "env:ATLASSIAN_TOKEN"
+    },
+    "jira": {
+      "site": "https://<your-site>.atlassian.net",
+      "email": "<service-account-email>",
+      "token": "env:ATLASSIAN_TOKEN"
+    },
+    "gdrive": {
+      "key": "env:GOOGLE_SA_KEY"
+    },
+    "terraform": {
+      "token": "env:TFC_TOKEN"
+    }
+  }
+}

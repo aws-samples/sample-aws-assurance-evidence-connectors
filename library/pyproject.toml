@@ -1,0 +1,86 @@
+# Standard Python packaging: `pip install .` in a virtual environment.
+
+[build-system]
+requires = ["setuptools==80.10.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "assurance-evidence-import"
+version = "3.0.1"
+description = "Collects documents from AWS Assurance control comments and from per-connector source lists, and uploads them as evidence"
+readme = "README.md"
+license = "MIT-0"
+license-files = ["LICENSE.txt"]
+# 3.10, not 3.9. The library itself runs on 3.9, but boto3 ended Python 3.9
+# support on 29 April 2026, and the test suite cannot be collected on 3.9
+# (test_atlassian.py uses `X | None` in a runtime-evaluated annotation).
+requires-python = ">=3.10"
+
+# Kept in step with requirements.txt; this is what `pip install .` resolves.
+# Floors rather than pins so neither fights an existing environment.
+dependencies = [
+    "boto3>=1.36",
+    "botocore>=1.36",
+    # Google Drive: service-account credentials, and the requests session that
+    # carries them to the Drive REST API.
+    "google-auth>=2.30",
+    "requests>=2.31",
+    # PDF renderer for the Confluence and Jira paths (assurance/connectors/pdf.py).
+    # 0.5.0 is the version verified end to end; pdf.py works around behaviours
+    # of that version, so a newer one needs test/test_pdf.py to pass first.
+    "pdfme>=0.5.0,<0.6",
+    # Subsets the embedded DejaVu faces; pdfme also uses it to read TrueType.
+    "fonttools>=4.64.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    # Re-extracts text from generated PDFs, so the tests can check that a
+    # rendered document contains its status, dates and description. The Jira
+    # tests fail to import without it.
+    #
+    # pypdf rather than pymupdf: pure Python, so it installs as a wheel
+    # everywhere. pymupdf ships compiled wheels for only some releases, and
+    # on a miss pip builds MuPDF from source, which fails here.
+    "pypdf>=4.0",
+]
+
+[project.scripts]
+assurance-evidence-import = "assurance.cli:main"
+
+# Prints the bundled service-model directory, so a shell can do
+#     export AWS_DATA_PATH="$(assurance-evidence-import-model-path)"
+# A separate command, not a flag on the one above: botocore reads
+# AWS_DATA_PATH once at import, so it must be set before the process that
+# needs it starts.
+assurance-evidence-import-model-path = "assurance.service_model:main"
+
+[project.entry-points."assurance.connectors"]
+# Extension point, intentionally empty. A connector shipped in another
+# package registers itself there:
+#
+#     [project.entry-points."assurance.connectors"]
+#     servicenow = "my_package.servicenow:ServiceNowConnector"
+#
+# Installed alongside this one, `servicenow` becomes a valid id in
+# connectors.json with no changes here.
+#
+# The in-tree connectors are not listed: they are already in REGISTRY, and an
+# id present in both is refused by the shadow guard (an entry point must not
+# be able to replace an in-tree connector), so listing them would warn on
+# every run.
+
+[tool.setuptools.packages.find]
+include = ["assurance*"]
+
+[tool.setuptools.package-data]
+# The bundled Assurance service model. Without this the wheel builds without it and
+# the installed package cannot construct a client; an editable install hides
+# the omission because it resolves back to the source tree.
+# `**` rather than `*/*/*`: botocore's layout is <service>/<api version>/, but
+# pinning the depth would silently drop a differently nested directory.
+assurance = ["aws_models/**/*.json", "aws_models/**/*.md"]
+
+# No [tool.pytest.ini_options] here: pytest.ini exists and takes precedence,
+# so a second block would be ignored. pytest configuration lives in that file.

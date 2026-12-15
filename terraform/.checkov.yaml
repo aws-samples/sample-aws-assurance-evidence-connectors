@@ -1,0 +1,54 @@
+directory:
+  - .
+framework:
+  - terraform
+  - secrets
+download-external-modules: false
+evaluate-variables: true
+quiet: true
+compact: true
+summary-position: top
+
+# Each skip below is a decision, recorded with its reason. Remove one by fixing
+# the finding, not by widening this list.
+skip-check:
+  # CKV_AWS_117 / CKV_AWS_116: the function is not in a VPC and has no dead
+  # letter queue. It only calls public third-party APIs and the Assurance
+  # endpoint, so a VPC would add NAT cost without adding isolation. A DLQ is the
+  # wrong tool here: the handler returns {"ok": false} instead of raising, so a
+  # failed run never becomes a failed invocation for a DLQ to catch. The log
+  # group carries the failure reasons.
+  - CKV_AWS_117
+  - CKV_AWS_116
+  # CKV_AWS_149: the connector secrets use the AWS managed key by default. A
+  # customer managed key is supported through secret_kms_key_id, with the
+  # kms:Decrypt grant it needs. Requiring one would mean you must create a key
+  # before the import can run at all.
+  - CKV_AWS_149
+  # CKV_AWS_158: same reasoning for the log group, through log_kms_key_id.
+  - CKV_AWS_158
+  # CKV_AWS_338: one year of log retention is not needed here. The logs are an
+  # operational trail of skip reasons, not the compliance record — the evidence
+  # and assessment history live in Assurance. log_retention_days is a variable.
+  - CKV_AWS_338
+  # CKV_AWS_272: code signing would mean running a signing profile and
+  # re-signing every build of a package you build yourself, from source you
+  # already control. It would not prove anything you do not already know.
+  - CKV_AWS_272
+  # CKV_AWS_173: no CMK on the function's environment variables. They are still
+  # encrypted at rest with the AWS managed key. No secret value is ever in the
+  # environment — a connector token is a "secretsmanager:ARN" reference the
+  # function resolves at run time. So a CMK would only add protection to an
+  # account id, a project name and a bucket name.
+  - CKV_AWS_173
+  # CKV_AWS_297: no CMK on the schedule. The only thing a key would encrypt is
+  # the schedule's target input, which is the literal "{}". Every setting the
+  # poll reads comes from the function's environment, not from the event.
+  - CKV_AWS_297
+  # CKV2_AWS_57: the connector secrets do not rotate automatically. This is a
+  # real gap, not a false positive: automatic rotation needs a function that can
+  # mint a new token through the Atlassian admin API, which this
+  # module does not ship. To rotate today, run put-secret-value; the next run
+  # picks up the new value with no redeploy. Listed under "Known gaps" in the
+  # README.
+  - CKV2_AWS_57

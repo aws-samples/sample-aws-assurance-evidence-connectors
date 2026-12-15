@@ -1,0 +1,23 @@
+# Direct dependencies of the Lambda deployment zip. scripts/lock.sh resolves
+# these, and everything they depend on, into requirements.lock. Edit this file,
+# then run `make lock`.
+#
+# Every version, including the pinned dependencies of dependencies at the end,
+# is the one the prebuilt deployment package was built and tested with.
+#
+# boto3 and botocore are not listed: the Lambda runtime provides them.
+
+# PDF rendering for Confluence and Jira.
+pdfme==0.5.0
+fonttools==4.64.0
+
+# Google Drive. Without these, every Drive link is skipped as fetch_failed.
+google-auth==2.58.0
+requests==2.34.2
+
+# Dependencies of the packages above, pinned to the versions the prebuilt
+# package uses. Without these, the lock would pick newer releases.
+cryptography==46.0.7
+pyasn1==0.6.3
+charset_normalizer==3.5.1
+pycparser==3.0

@@ -1,0 +1,9 @@
+# Other builds of a pinned version that requirements.lock also accepts.
+# scripts/lock.sh adds each hash to its package's entry. Format:
+#   <name>==<version> sha256:<hex>
+#
+# The prebuilt deployment package uses a build of cryptography 46.0.7 that is
+# linked against AWS-LC instead of OpenSSL. Building the package yourself from
+# PyPI installs the OpenSSL build, which works the same; only the zip checksum
+# differs.
+cryptography==46.0.7 sha256:10422e7b36997f56982feb68aeaa6c62ab3237eea8a04f0f0d57eb25bb16548f

@@ -1,0 +1,36 @@
+# Runtime dependencies for the Assurance evidence import library. Everything resolves from
+# public PyPI.
+#
+#   python3 -m venv .venv && . .venv/bin/activate
+#   pip install .
+#
+# Prefer `pip install .` over `-r requirements.txt`: it resolves the same set
+# and also installs the `assurance-evidence-import` and `assurance-evidence-import-model-path`
+# commands. This file exists for reading or pinning the dependency set on its
+# own.
+#
+# Lower bounds, not pins, so an existing environment is not forced into
+# conflicts. Each floor is the first version with a feature this package uses.
+
+# The Assurance client requires botocore >= 1.36.
+boto3>=1.36
+botocore>=1.36
+
+# Google Drive. google-auth signs the service-account credential; requests
+# carries it to the Drive REST API.
+google-auth>=2.30
+requests>=2.31
+
+# PDF composition. assurance/connectors/pdf.py renders Confluence pages and
+# Jira issues with pdfme, and subsets the DejaVu fonts with fontTools. pdf.py
+# works around behaviours of pdfme 0.5.0, so a newer one needs test/test_pdf.py
+# to pass first.
+pdfme>=0.5.0,<0.6
+fonttools>=4.64.0
+
+# NOTE: `boto3.client("assurance")` needs the Assurance service model. This
+# package bundles it. AWS_DATA_PATH must point at it before Python starts:
+# botocore reads AWS_DATA_PATH once at import, so setting it from inside
+# Python does nothing:
+#
+#   export AWS_DATA_PATH="$(assurance-evidence-import-model-path)"

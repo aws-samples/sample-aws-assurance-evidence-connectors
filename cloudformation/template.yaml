@@ -1,0 +1,848 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# The SAM transform is used only for AutoPublishAlias, which publishes a new
+# Lambda version when the function's properties change in the template text.
+# It does not see parameter values. The language extensions transform runs
+# first and writes them into STACK_PARAMETERS (Fn::ToJsonString), so an update
+# that only changes a parameter publishes a version too.
+Transform:
+  - AWS::LanguageExtensions
+  - AWS::Serverless-2016-10-31
+Description: >-
+  Assurance evidence import. A Lambda function collects the documents behind
+  a list of source links and uploads them as evidence that AWS Assurance links
+  to controls. It keeps that evidence current when the documents change. In
+  comment mode it also collects the documents that control comments link.
+
+Metadata:
+  # StateBucket, StatePrefix and ScheduleRateMinutes are kept only so that
+  # existing stacks and parameter files still update. They are not used.
+  # ExistingCommentLogGroupName is empty unless CommentTrigger is
+  # existing-log-group, where the ExistingLogGroupNamed rule requires it, so
+  # the W1030 warning about its empty default does not apply.
+  cfn-lint:
+    config:
+      ignore_checks: [W2001, W1030]
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: {default: Assurance}
+        Parameters: [EnvironmentArn, Project]
+      - Label: {default: Documents to collect}
+        Parameters: [SourceLinks]
+      - Label: {default: Schedule}
+        Parameters: [SweepEnabled, SweepIntervalHours]
+      - Label: {default: Comment mode (optional)}
+        Parameters: [CommentTrigger, ExistingCommentLogGroupName, Framework, FrameworkVersion, ControlIds]
+      - Label: {default: Connectors}
+        Parameters:
+          - AtlassianSite
+          - AtlassianEmail
+          - GdriveEnabled
+          - TerraformEnabled
+          - TerraformHost
+      - Label: {default: Function}
+        Parameters:
+          - FunctionName
+          - MaxWorkers
+          - MemoryMb
+          - LogLevel
+          - LogRetentionDays
+          - KmsKeyArn
+      - Label: {default: Deprecated (ignored)}
+        Parameters: [StateBucket, StatePrefix, ScheduleRateMinutes]
+
+Parameters:
+  FunctionName:
+    Type: String
+    Default: assurance-evidence-import
+    AllowedPattern: "^[a-zA-Z0-9_-]{1,52}$"
+    Description: >-
+      Name of the Lambda function. The roles, log group, schedule and secrets
+      are named after it, so a second deployment in the same account needs a
+      different value.
+
+  EnvironmentArn:
+    Type: String
+    AllowedPattern: "^arn:[a-z0-9-]+:assurance:[a-z0-9-]+:[0-9]{12}:environment/[0-9a-fA-F-]{36}$"
+    Description: ARN of the Assurance environment to watch.
+
+  Project:
+    Type: String
+    MinLength: 1
+    Description: Name of the Assurance project within the environment.
+
+  SourceLinks:
+    Type: String
+    Default: ""
+    Description: >-
+      Links to the documents to collect, separated by commas. A link is a
+      document, or a folder, page tree or organization that
+      is collected as a whole. Each document is uploaded with linkMode=AUTO,
+      so AWS Assurance links it to the controls it is relevant to; the account
+      needs auto-linking. The stack stores the list in the Parameter Store
+      parameter /<FunctionName>/sources/links. Write a comma inside a link as
+      %2C.
+
+  Framework:
+    Type: String
+    Default: ""
+    Description: >-
+      Comment mode only, and required there. Name of the framework, enabled in
+      the project, whose control comments are read. For example
+      AWS:CIS-Security-Controls.
+
+  FrameworkVersion:
+    Type: String
+    Default: ""
+    Description: >-
+      Comment mode only, and required there. Version of that framework. For
+      example 8.1.
+
+  ControlIds:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[A-Za-z0-9.,_-]*$"
+    Description: >-
+      Comment mode only. Comma-separated controls to watch. Leave empty to
+      watch every control, which is the recommended setting.
+
+  CommentTrigger:
+    Type: String
+    Default: none
+    AllowedValues: [none, sweep, create-trail, existing-log-group, "off"]
+    Description: >-
+      Comment mode: also collect the documents that comments on controls link,
+      and link each to that control. none turns comment mode off. sweep reads
+      the comments on the schedule only. create-trail also runs at once on a
+      new comment, through a CloudTrail trail that records only Assurance
+      comment events for this environment. existing-log-group does the same
+      through a log group an existing trail already writes those events to.
+      off is the earlier name of sweep and is kept for stacks that use it.
+
+  ExistingCommentLogGroupName:
+    Type: String
+    Default: ""
+    AllowedPattern: "^[A-Za-z0-9_./#-]*$"
+    Description: Log group to subscribe to when CommentTrigger is existing-log-group.
+
+  SweepEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >-
+      Check every collected document on a schedule and refresh the ones that
+      changed. Each check is one metadata call to the document's source.
+
+  SweepIntervalHours:
+    Type: String
+    Default: "24"
+    AllowedValues: ["1", "2", "4", "6", "12", "24", "48", "72", "168"]
+    Description: Hours between sweeps. A changed document can stay stale for up to one interval.
+
+  StateBucket:
+    Type: String
+    Default: ""
+    Description: Deprecated and ignored. The function keeps no state of its own.
+
+  StatePrefix:
+    Type: String
+    Default: state
+    Description: Deprecated and ignored.
+
+  AtlassianSite:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(https://[A-Za-z0-9.-]+)?$"
+    Description: >-
+      Atlassian site URL, for example https://example.atlassian.net. Leave
+      empty to deploy without Jira and Confluence.
+
+  AtlassianEmail:
+    Type: String
+    Default: ""
+    AllowedPattern: "^([^\"\\s]+@[^\"\\s]+)?$"
+    Description: Atlassian account the API token belongs to. Required with AtlassianSite.
+
+  GdriveEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Configure the Google Drive connector and create a secret for its service-account key.
+
+  TerraformEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Configure the HCP Terraform connector and create a secret for its API token.
+
+  TerraformHost:
+    Type: String
+    Default: ""
+    AllowedPattern: "^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+(:[0-9]{1,5})?)?$"
+    Description: >-
+      Terraform Enterprise host name, for example tfe.example.com, without
+      https://. Leave empty for HCP Terraform (app.terraform.io).
+
+  KmsKeyArn:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(arn:[a-z0-9-]+:kms:[a-z0-9-]+:[0-9]{12}:key/[A-Za-z0-9-]+)?$"
+    Description: >-
+      Full ARN of a customer managed KMS key for the secrets, the log groups,
+      and, with CommentTrigger create-trail, the comment trail and its bucket.
+      The key policy must allow the CloudWatch Logs service principal and, for
+      the comment trail, the CloudTrail service principal to use it. Leave
+      empty to use AWS managed keys.
+
+  ScheduleRateMinutes:
+    Type: String
+    Default: "2"
+    Description: Deprecated and ignored. Use SweepIntervalHours.
+
+  MaxWorkers:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 16
+    Description: >-
+      Parallel ListComments calls per run. Lower this if those calls are
+      throttled.
+
+  MemoryMb:
+    Type: Number
+    Default: 512
+    MinValue: 256
+    MaxValue: 10240
+    Description: Function memory in MiB.
+
+  LogLevel:
+    Type: String
+    Default: INFO
+    AllowedValues: [CRITICAL, ERROR, WARNING, INFO, DEBUG]
+    Description: Function log level.
+
+  LogRetentionDays:
+    Type: Number
+    Default: 90
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+    Description: Days to keep the function's logs.
+
+Rules:
+  AtLeastOneConnector:
+    Assertions:
+      - Assert: !Or
+          - !Not [!Equals [!Ref AtlassianSite, ""]]
+          - !Equals [!Ref GdriveEnabled, "true"]
+          - !Equals [!Ref TerraformEnabled, "true"]
+        AssertDescription: >-
+          Configure at least one connector: AtlassianSite, GdriveEnabled or
+          TerraformEnabled.
+
+  AtlassianEmailRequired:
+    RuleCondition: !Not [!Equals [!Ref AtlassianSite, ""]]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref AtlassianEmail, ""]]
+        AssertDescription: AtlassianEmail is required when AtlassianSite is set.
+
+  ExistingLogGroupNamed:
+    RuleCondition: !Equals [!Ref CommentTrigger, existing-log-group]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref ExistingCommentLogGroupName, ""]]
+        AssertDescription: ExistingCommentLogGroupName is required when CommentTrigger is existing-log-group.
+
+  # There is no default framework: a guessed one that the project does not
+  # use fails only at run time, on every read of a comment.
+  FrameworkNamedInCommentMode:
+    RuleCondition: !Not [!Equals [!Ref CommentTrigger, none]]
+    Assertions:
+      - Assert: !And
+          - !Not [!Equals [!Ref Framework, ""]]
+          - !Not [!Equals [!Ref FrameworkVersion, ""]]
+        AssertDescription: >-
+          Framework and FrameworkVersion are required in comment mode
+          (CommentTrigger other than none).
+
+  TerraformHostNeedsTerraform:
+    RuleCondition: !Not [!Equals [!Ref TerraformHost, ""]]
+    Assertions:
+      - Assert: !Equals [!Ref TerraformEnabled, "true"]
+        AssertDescription: TerraformHost is set but TerraformEnabled is not "true".
+
+Mappings:
+  # EventBridge Scheduler wants the singular unit for 1.
+  SweepRate:
+    "1": {Expression: rate(1 hour)}
+    "2": {Expression: rate(2 hours)}
+    "4": {Expression: rate(4 hours)}
+    "6": {Expression: rate(6 hours)}
+    "12": {Expression: rate(12 hours)}
+    "24": {Expression: rate(24 hours)}
+    "48": {Expression: rate(48 hours)}
+    "72": {Expression: rate(72 hours)}
+    "168": {Expression: rate(168 hours)}
+
+Conditions:
+  HasAtlassian: !Not [!Equals [!Ref AtlassianSite, ""]]
+  HasGdrive: !Equals [!Ref GdriveEnabled, "true"]
+  HasTerraform: !Equals [!Ref TerraformEnabled, "true"]
+  HasTerraformHost: !Not [!Equals [!Ref TerraformHost, ""]]
+  HasKms: !Not [!Equals [!Ref KmsKeyArn, ""]]
+  HasControlIds: !Not [!Equals [!Ref ControlIds, ""]]
+  CreateTrail: !Equals [!Ref CommentTrigger, create-trail]
+  # A trail or a log group delivers comment events. sweep, and off from
+  # earlier releases, read comments on the schedule only.
+  HasCommentTrigger: !Or
+    - !Equals [!Ref CommentTrigger, create-trail]
+    - !Equals [!Ref CommentTrigger, existing-log-group]
+  CommentsOn: !Not [!Equals [!Ref CommentTrigger, none]]
+  SweepOn: !Equals [!Ref SweepEnabled, "true"]
+  HasSourceLinks: !Not [!Equals [!Ref SourceLinks, ""]]
+
+Resources:
+  # Declared here so that log retention applies. A log group that Lambda
+  # creates for itself keeps logs forever.
+  PollLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${FunctionName}
+      RetentionInDays: !Ref LogRetentionDays
+      KmsKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+
+  # Each secret is created empty. You put the token in after deployment, so
+  # it never appears in the template, the parameters or the stack events.
+  AtlassianSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: HasAtlassian
+    Properties:
+      Name: !Sub ${FunctionName}/atlassian
+      Description: Atlassian API token for the Assurance evidence import. Jira and Confluence share it.
+      KmsKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+
+  GdriveSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: HasGdrive
+    Properties:
+      Name: !Sub ${FunctionName}/gdrive
+      Description: Google service-account JSON key for the Assurance evidence import.
+      KmsKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+
+  TerraformSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: HasTerraform
+    Properties:
+      Name: !Sub ${FunctionName}/terraform
+      Description: HCP Terraform or Terraform Enterprise API token for the Assurance evidence import.
+      KmsKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+
+  PollRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${FunctionName}-role
+      Description: Execution role for the Assurance evidence import.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaAssume
+            Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Every Assurance operation the function calls. Five read,
+              # PutEvidence adds evidence or a new version of it,
+              # UpdateEvidence links evidence to controls and keeps its title
+              # and description current, and StartAssessment starts an
+              # assessment. None deletes anything.
+              - Sid: AssuranceOperations
+                Effect: Allow
+                Action:
+                  - assurance:ListControlGroups
+                  - assurance:ListControls
+                  - assurance:ListComments
+                  - assurance:BatchGetComment
+                  - assurance:GetEvidence
+                  - assurance:PutEvidence
+                  - assurance:UpdateEvidence
+                  - assurance:StartAssessment
+                Resource: !Ref EnvironmentArn
+              # The deploy kickstart puts one request on the default bus.
+              - Sid: KickstartRequest
+                Effect: Allow
+                Action: events:PutEvents
+                Resource: !Sub arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/default
+              # logs:CreateLogGroup is not granted, so the function cannot
+              # create a log group without retention.
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt PollLogGroup.Arn
+              # Read the source links under the function's sources path.
+              # GetParametersByPath only; the function never writes them.
+              - Sid: SourceLinksRead
+                Effect: Allow
+                Action: ssm:GetParametersByPath
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${FunctionName}/sources
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${FunctionName}/sources/*
+              - Sid: ConnectorSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !If [HasAtlassian, !Ref AtlassianSecret, !Ref AWS::NoValue]
+                  - !If [HasGdrive, !Ref GdriveSecret, !Ref AWS::NoValue]
+                  - !If [HasTerraform, !Ref TerraformSecret, !Ref AWS::NoValue]
+              - !If
+                - HasKms
+                - Sid: ConnectorSecretDecrypt
+                  Effect: Allow
+                  Action: kms:Decrypt
+                  Resource: !Ref KmsKeyArn
+                  Condition:
+                    StringEquals:
+                      kms:ViaService: !Sub secretsmanager.${AWS::Region}.amazonaws.com
+                - !Ref AWS::NoValue
+
+  PollFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Ref FunctionName
+      Description: Imports documents linked in Assurance control comments as evidence, keeps them current, and re-assesses the controls.
+      Role: !GetAtt PollRole.Arn
+      CodeUri: build/assurance-evidence-import.zip
+      Handler: assurance.awslambda.handler
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: !Ref MemoryMb
+      # A sweep of a large framework reads every control's comments. Each
+      # run stops taking new links a minute before the limit.
+      Timeout: 900
+      # One run at a time, so two runs never upload the same new version.
+      # Events that arrive meanwhile wait in Lambda's own async queue.
+      ReservedConcurrentExecutions: 1
+      # A new version is published on every code or configuration change, and
+      # every trigger invokes the "live" alias. A deploy switches code and
+      # configuration together in one step. STACK_PARAMETERS below makes a
+      # parameter change count as a configuration change.
+      AutoPublishAlias: live
+      AutoPublishAliasAllProperties: true
+      LoggingConfig:
+        LogFormat: Text
+        LogGroup: !Ref PollLogGroup
+      Environment:
+        Variables:
+          ASSURANCE_ENVIRONMENT_ARN: !Ref EnvironmentArn
+          ASSURANCE_PROJECT: !Ref Project
+          # The framework is what comments are read from and assessed in.
+          # Without comment mode the function names no control at all.
+          ASSURANCE_FRAMEWORK: !If [CommentsOn, !Ref Framework, !Ref AWS::NoValue]
+          ASSURANCE_FRAMEWORK_VERSION: !If [CommentsOn, !Ref FrameworkVersion, !Ref AWS::NoValue]
+          ASSURANCE_MAX_WORKERS: !Ref MaxWorkers
+          ASSURANCE_LOG_LEVEL: !Ref LogLevel
+          ASSURANCE_CONTROL_IDS: !If [HasControlIds, !Ref ControlIds, !Ref AWS::NoValue]
+          ASSURANCE_SOURCES_PATH: !Sub /${FunctionName}/sources
+          ASSURANCE_COMMENTS: !If [CommentsOn, "on", "off"]
+          # Not read by the function. It holds the value of every parameter
+          # this function's properties depend on, so that changing one changes
+          # the function in the template text and a new version is published.
+          # Without it the "live" alias would keep the old configuration
+          # until the next code change. Add a parameter here when the
+          # function starts to use it; tests/test_template.py checks the list.
+          STACK_PARAMETERS:
+            Fn::ToJsonString:
+              FunctionName: !Ref FunctionName
+              EnvironmentArn: !Ref EnvironmentArn
+              Project: !Ref Project
+              Framework: !Ref Framework
+              FrameworkVersion: !Ref FrameworkVersion
+              ControlIds: !Ref ControlIds
+              CommentTrigger: !Ref CommentTrigger
+              AtlassianSite: !Ref AtlassianSite
+              AtlassianEmail: !Ref AtlassianEmail
+              GdriveEnabled: !Ref GdriveEnabled
+              TerraformEnabled: !Ref TerraformEnabled
+              TerraformHost: !Ref TerraformHost
+              MaxWorkers: !Ref MaxWorkers
+              MemoryMb: !Ref MemoryMb
+              LogLevel: !Ref LogLevel
+          # Tokens are secret ARN references, never values. Disabled
+          # connectors are dropped from the list.
+          ASSURANCE_CONNECTORS: !Join
+            - ""
+            - - '{"connectors":{'
+              - !Join
+                - ","
+                - - !If
+                    - HasAtlassian
+                    - !Sub '"jira":{"site":"${AtlassianSite}","email":"${AtlassianEmail}","token":"secretsmanager:${AtlassianSecret}"}'
+                    - !Ref AWS::NoValue
+                  - !If
+                    - HasAtlassian
+                    - !Sub '"confluence":{"site":"${AtlassianSite}","email":"${AtlassianEmail}","token":"secretsmanager:${AtlassianSecret}"}'
+                    - !Ref AWS::NoValue
+                  - !If
+                    - HasGdrive
+                    - !Sub '"gdrive":{"key":"secretsmanager:${GdriveSecret}"}'
+                    - !Ref AWS::NoValue
+                  - !If
+                    - HasTerraform
+                    - !If
+                      - HasTerraformHost
+                      - !Sub '"terraform":{"token":"secretsmanager:${TerraformSecret}","host":"${TerraformHost}"}'
+                      - !Sub '"terraform":{"token":"secretsmanager:${TerraformSecret}"}'
+                    - !Ref AWS::NoValue
+              - "}}"
+          # The PDF renderer's built-in fonts cover only Latin-1, and Lambda
+          # has no system fonts. The build script bundles DejaVu here.
+          ASSURANCE_FONT_DIR: /var/task/fonts
+          # The Assurance service model bundled in the package. The SDK reads
+          # this once at import, so it must be set here, not in the handler.
+          AWS_DATA_PATH: /var/task/assurance/aws_models
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${FunctionName}-sched
+      Description: Lets EventBridge Scheduler invoke the Assurance evidence import.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SchedulerAssume
+            Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            # Scheduler passes the schedule group ARN as aws:SourceArn, so
+            # the group is the narrowest scope this condition accepts.
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/default
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InvokeLiveAlias
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Ref PollFunction.Alias
+
+  PollSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Ref FunctionName
+      GroupName: default
+      Description: Sweeps every linked document and refreshes the ones that changed.
+      ScheduleExpression: !FindInMap [SweepRate, !Ref SweepIntervalHours, Expression]
+      ScheduleExpressionTimezone: UTC
+      State: !If [SweepOn, ENABLED, DISABLED]
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !Ref PollFunction.Alias
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"mode":"sweep"}'
+        # The next sweep is the retry.
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  # -- operator requests --------------------------------------------------------
+  #
+  # aws events put-events --entries '[{"Source":"assurance.evidence-import",
+  #   "DetailType":"EvidenceImportRequest","Detail":"{\"mode\":\"full-refresh\",
+  #   \"controls\":\"all\"}"}]'
+  RequestRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub ${FunctionName}-requests
+      Description: Operator and kickstart requests for the Assurance evidence import.
+      EventBusName: default
+      State: ENABLED
+      EventPattern:
+        source: [assurance.evidence-import]
+        detail-type: [EvidenceImportRequest]
+        detail:
+          project: [!Ref Project, {exists: false}]
+      Targets:
+        - Id: live
+          Arn: !Ref PollFunction.Alias
+          RetryPolicy:
+            MaximumRetryAttempts: 2
+            MaximumEventAgeInSeconds: 3600
+
+  RequestPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PollFunction.Alias
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt RequestRule.Arn
+
+  # -- source links -------------------------------------------------------------
+  #
+  # The list of links to collect, one per line, in one Parameter Store String
+  # under /${FunctionName}/sources. The stack writes SourceLinks into it. The
+  # function reads every String parameter directly under that path, so a list
+  # that outgrows this parameter (4 KB) continues in a second one beside it.
+  # A change invokes the function at once through SourcesChangeRule, and the
+  # sweep reads the list too. An edit made in Parameter Store stays until
+  # SourceLinks changes in a stack update, which writes the list again.
+  SourceLinksParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${FunctionName}/sources/links
+      Type: String
+      Description: Links the Assurance evidence import collects, one per line.
+      Value: !If
+        - HasSourceLinks
+        - !Join ["\n", !Split [",", !Ref SourceLinks]]
+        - "# One link per line. Lines that start with # are ignored."
+
+  # A change to the source links invokes the function at once. Parameter Store
+  # sends these events to the default bus; no CloudTrail trail is needed.
+  SourcesChangeRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub ${FunctionName}-sources
+      Description: A change to the source links starts the Assurance evidence import.
+      EventBusName: default
+      State: ENABLED
+      EventPattern:
+        source: [aws.ssm]
+        detail-type: ["Parameter Store Change"]
+        detail:
+          name:
+            - prefix: !Sub /${FunctionName}/sources/
+          operation: [Create, Update]
+      Targets:
+        - Id: live
+          Arn: !Ref PollFunction.Alias
+          RetryPolicy:
+            MaximumRetryAttempts: 2
+            MaximumEventAgeInSeconds: 3600
+
+  SourcesChangePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PollFunction.Alias
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt SourcesChangeRule.Arn
+
+  # -- first run after deploy ---------------------------------------------------
+  #
+  # CloudFormation calls the function, which puts one full-refresh request on
+  # the bus and answers at once. The properties are the settings a run depends
+  # on, so the kickstart repeats when they change and not on a code-only
+  # update.
+  Kickstart:
+    Type: AWS::CloudFormation::CustomResource
+    # After the source links exist, so the first run collects them.
+    DependsOn: [RequestPermission, SourceLinksParameter]
+    Properties:
+      ServiceToken: !Ref PollFunction.Alias
+      Project: !Ref Project
+      CommentTrigger: !Ref CommentTrigger
+      Framework: !Ref Framework
+      FrameworkVersion: !Ref FrameworkVersion
+      ControlIds: !Ref ControlIds
+      Connectors: !Join
+        - ","
+        - - !If [HasAtlassian, !Sub "atlassian:${AtlassianSite}", !Ref AWS::NoValue]
+          - !If [HasGdrive, gdrive, !Ref AWS::NoValue]
+          - !If [HasTerraform, !Sub "terraform:${TerraformHost}", !Ref AWS::NoValue]
+
+  # -- new comments -------------------------------------------------------------
+  #
+  # A trail that records only CreateComment and UpdateComment data events for
+  # this environment, delivered to a log group. CloudTrail hides comment text,
+  # so the log holds control and comment ids, not content.
+  # Kept when the stack is deleted: CloudTrail may still be writing to it while
+  # the trail is removed, and CloudFormation cannot delete a bucket that holds
+  # objects. With the trail gone, the 7-day expiry empties it; delete it then.
+  CommentTrailBucket:
+    Type: AWS::S3::Bucket
+    Condition: CreateTrail
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      # No S3 Bucket Key: with one, S3 uses the bucket ARN as the encryption
+      # context, the CloudTrail key-policy condition does not match, and the
+      # trail delivers nothing to the bucket, without an error.
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - !If
+            - HasKms
+            - ServerSideEncryptionByDefault:
+                SSEAlgorithm: aws:kms
+                KMSMasterKeyID: !Ref KmsKeyArn
+            - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire
+            Status: Enabled
+            ExpirationInDays: 7
+
+  CommentTrailBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: CreateTrail
+    Properties:
+      Bucket: !Ref CommentTrailBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: TrailAclCheck
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt CommentTrailBucket.Arn
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/${FunctionName}-comments
+          - Sid: TrailWrite
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub ${CommentTrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/${FunctionName}-comments
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt CommentTrailBucket.Arn, !Sub "${CommentTrailBucket.Arn}/*"]
+            Condition:
+              Bool: {aws:SecureTransport: "false"}
+
+  CommentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: CreateTrail
+    Properties:
+      LogGroupName: !Sub /aws/cloudtrail/${FunctionName}-comments
+      RetentionInDays: 1
+      KmsKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+
+  CommentTrailLogsRole:
+    Type: AWS::IAM::Role
+    Condition: CreateTrail
+    Properties:
+      RoleName: !Sub ${FunctionName}-trail
+      Description: Lets CloudTrail write Assurance comment events to the log group.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub ${CommentLogGroup.Arn}
+
+  CommentTrail:
+    Type: AWS::CloudTrail::Trail
+    Condition: CreateTrail
+    DependsOn: CommentTrailBucketPolicy
+    Properties:
+      TrailName: !Sub ${FunctionName}-comments
+      IsLogging: true
+      IsMultiRegionTrail: false
+      IncludeGlobalServiceEvents: false
+      EnableLogFileValidation: true
+      KMSKeyId: !If [HasKms, !Ref KmsKeyArn, !Ref AWS::NoValue]
+      S3BucketName: !Ref CommentTrailBucket
+      CloudWatchLogsLogGroupArn: !GetAtt CommentLogGroup.Arn
+      CloudWatchLogsRoleArn: !GetAtt CommentTrailLogsRole.Arn
+      AdvancedEventSelectors:
+        - Name: Assurance comment writes
+          FieldSelectors:
+            - {Field: eventCategory, Equals: [Data]}
+            - {Field: resources.type, Equals: [AWS::Assurance::Environment]}
+            - {Field: resources.ARN, Equals: [!Ref EnvironmentArn]}
+            - {Field: eventName, Equals: [CreateComment, UpdateComment]}
+
+  # Passes only comments people write in this project. Comments the Assurance
+  # evaluator writes carry userIdentity.invokedBy and are dropped here, so they
+  # never invoke the function.
+  CommentSubscription:
+    Type: AWS::Logs::SubscriptionFilter
+    Condition: HasCommentTrigger
+    DependsOn: CommentPermission
+    Properties:
+      LogGroupName: !If [CreateTrail, !Ref CommentLogGroup, !Ref ExistingCommentLogGroupName]
+      FilterName: !Sub ${FunctionName}-comments
+      DestinationArn: !Ref PollFunction.Alias
+      FilterPattern: !Sub '{ ($.eventSource = "assurance.amazonaws.com") && (($.eventName = "CreateComment") || ($.eventName = "UpdateComment")) && ($.requestParameters.project = "${Project}") && ($.userIdentity.invokedBy NOT EXISTS) }'
+
+  CommentPermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasCommentTrigger
+    Properties:
+      FunctionName: !Ref PollFunction.Alias
+      Action: lambda:InvokeFunction
+      Principal: logs.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !If
+        - CreateTrail
+        - !GetAtt CommentLogGroup.Arn
+        - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${ExistingCommentLogGroupName}:*
+
+Outputs:
+  FunctionName:
+    Description: Name of the Lambda function.
+    Value: !Ref PollFunction
+  FunctionVersion:
+    Description: ARN of the published version the live alias points at.
+    Value: !Ref PollFunction.Version
+  AliasArn:
+    Description: ARN of the live alias every trigger invokes.
+    Value: !Ref PollFunction.Alias
+  LogGroup:
+    Description: Log group with the reason for every skipped link.
+    Value: !Ref PollLogGroup
+  RequestRuleName:
+    Description: EventBridge rule that runs operator requests (source assurance.evidence-import, detail-type EvidenceImportRequest).
+    Value: !Ref RequestRule
+  SourceLinksParameterName:
+    Description: Parameter Store parameter that holds the links to collect, one per line.
+    Value: !Ref SourceLinksParameter
+  CommentLogGroupName:
+    Condition: HasCommentTrigger
+    Description: Log group whose comment events invoke the function.
+    Value: !If [CreateTrail, !Ref CommentLogGroup, !Ref ExistingCommentLogGroupName]
+  ConnectorIds:
+    Description: Connectors the function is configured with.
+    Value: !Join
+      - ","
+      - - !If [HasAtlassian, jira, !Ref AWS::NoValue]
+        - !If [HasAtlassian, confluence, !Ref AWS::NoValue]
+        - !If [HasGdrive, gdrive, !Ref AWS::NoValue]
+        - !If [HasTerraform, terraform, !Ref AWS::NoValue]
+  AtlassianSecretName:
+    Condition: HasAtlassian
+    Description: Secret to fill with the Atlassian API token.
+    Value: !Sub ${FunctionName}/atlassian
+  GdriveSecretName:
+    Condition: HasGdrive
+    Description: Secret to fill with the Google service-account JSON key.
+    Value: !Sub ${FunctionName}/gdrive
+  TerraformSecretName:
+    Condition: HasTerraform
+    Description: Secret to fill with the HCP Terraform or Terraform Enterprise API token.
+    Value: !Sub ${FunctionName}/terraform
