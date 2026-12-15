@@ -152,6 +152,8 @@ https://app.terraform.io/app/<organization>/workspaces/<workspace>
 https://app.terraform.io/app/<organization>
 ```
 
+On Terraform Enterprise, use your own host in place of `app.terraform.io`.
+
 A page inside a workspace, such as its runs or settings, counts as the
 workspace. A workspace link imports three documents: the workspace's
 settings, its most recent policy results (Sentinel and OPA), and its 20 most
