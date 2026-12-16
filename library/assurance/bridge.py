@@ -61,8 +61,8 @@ class Item:
     comment_id: str
     url: str
     document: str = ""
-    #: Connector-declared evidence kind, e.g. "branch_protection" for GitHub;
-    #: empty for connectors that yield a single document per link.
+    #: Connector-declared evidence kind, when a connector tags distinct kinds
+    #: of evidence; empty for connectors that yield a single document per link.
     evidence_type: str = ""
     skip: Optional[SkipReason] = None
     #: Connector-specific detail behind ``skip``, in the connector's own words.

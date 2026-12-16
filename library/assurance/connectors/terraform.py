@@ -65,8 +65,8 @@ from ..core import (
     stable_title,
 )
 
-#: JSON body cap. Same reasoning as the GitHub connector: bound a pathological
-#: response without rejecting legal content early.
+#: JSON body cap. Bound a pathological response without rejecting legal
+#: content early.
 API_JSON_CAP = 4 * MAX_EVIDENCE_BYTES
 
 #: How many recent runs to include in the change-management trail. The runs
@@ -174,9 +174,9 @@ class RateLimited(Exception):
     the link is skipped and the next scheduled run tries it again.
 
     The token is the customer's, used against the customer's own organization,
-    so the accepted trade is the same as the GitHub connector: a limit that
-    would clear in seconds becomes a skip, and the poller picks it up next
-    time, with the cause named in the run report.
+    so the accepted trade is: a limit that would clear in seconds becomes a
+    skip, and the poller picks it up next time, with the cause named in the
+    run report.
     """
 
     def __init__(self, url: str, reset: Optional[str] = None) -> None:

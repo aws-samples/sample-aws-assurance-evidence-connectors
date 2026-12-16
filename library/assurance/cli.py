@@ -126,8 +126,8 @@ def _result_text(i) -> str:
 
 
 def _row_label(i) -> str:
-    """Type then document name; the name carries the repo/org identity that
-    tells GitHub's generic evidence types apart."""
+    """Type then document name; the name carries the source identity that
+    tells a connector's generic evidence types apart."""
     return " ".join(p for p in (i.evidence_type, i.document) if p)
 
 
