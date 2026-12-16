@@ -7,6 +7,11 @@ independent. Every connector only reads, and each
 credential goes into an AWS Secrets Manager secret that the deployment
 creates empty.
 
+To deploy the solution that uses these credentials, follow the Quickstart
+in [cloudformation/README.md](cloudformation/README.md) or
+[terraform/README.md](terraform/README.md). It builds the package, deploys,
+and then has you store each credential below in the secret it created.
+
 | Connector | What a link can point at | Credential |
 |---|---|---|
 | Jira | An issue | Atlassian API token |

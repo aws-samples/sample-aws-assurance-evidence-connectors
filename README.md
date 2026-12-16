@@ -27,15 +27,18 @@ You choose what to collect in either of two ways, or both:
 | `terraform/` | Deploy with Terraform: apply the included configuration as-is, or call the module from your own Terraform. |
 | `CONNECTOR-SETUP.md` | The credentials and permissions each connector needs. |
 
+## Architecture
+
+![Evidence import architecture](docs/architecture.png)
+
 ## Get started
 
-1. Read `CONNECTOR-SETUP.md` and set up the connectors you want.
-2. Store each connector credential in AWS Secrets Manager.
-3. Choose a deployment and follow its README:
+1. Create the credentials for the connectors you want, following `CONNECTOR-SETUP.md`.
+2. Choose a deployment and follow its Quickstart:
    - CloudFormation: `cloudformation/README.md`
    - Terraform: `terraform/README.md`
 
-Both deployments build the package from `library/` in this repository, so clone the whole repository before you deploy.
+The Quickstart builds the package, deploys the stack, and then stores each connector token in the secret the deployment creates. The secrets do not exist until the deployment creates them, so you store the tokens after you deploy, not before. Both deployments build the package from `library/` in this repository, so clone the whole repository before you deploy.
 
 ## Security
 

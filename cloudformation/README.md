@@ -10,7 +10,8 @@ You choose the documents in one of two ways, or both.
 - **Source links.** You give the stack a list of links: a document, or a
   folder, site, page tree, repository or organization that is collected as a
   whole. The function uploads each document with `linkMode=AUTO`, and AWS
-  Assurance links it to the controls it is relevant to. This is the default.
+  Assurance links it to the controls it is relevant to. This is the default, and the
+  recommended way to start.
 - **Comment mode.** A compliance engineer pastes a link into a comment on a
   control. The function attaches the document to that control as evidence and
   re-runs the assessment. Comment mode is off unless you turn it on with
@@ -20,6 +21,108 @@ A scheduled sweep picks up changes to the documents themselves.
 
 No file in this repository contains a credential. See
 [Credential handling](#credential-handling).
+
+## Quickstart
+
+Deploy the stack, then put your connector tokens into the secrets it
+creates. [Connector setup](#connector-setup) lists the credentials each
+connector needs.
+
+### Requirements
+
+- The AWS CLI v2, with credentials for the account that holds your Assurance
+  environment.
+- An S3 bucket for the deployment package. The function needs no state
+  bucket.
+- To build the deployment zip: Python 3, `zip`, the DejaVu fonts, and network
+  access to PyPI. The build is reproducible from the pinned `requirements.lock`
+  and the fonts on your build host.
+
+### Deploy
+
+```bash
+# 1. Build the deployment zip. `make build` builds it from the library at
+#    ../library in this repository and writes build/assurance-evidence-import.zip,
+#    where the template expects it.
+make build
+
+# 2. Configure. Put the links to collect in SourceLinks.
+cp parameters.example.env parameters.env && $EDITOR parameters.env
+
+# 3. Upload the zip and deploy the stack.
+make deploy ARTIFACT_BUCKET=my-deployment-bucket
+
+# 4. Put your tokens into the secrets the stack created.
+make outputs
+aws secretsmanager put-secret-value \
+  --secret-id assurance-evidence-import/atlassian \
+  --secret-string 'your-atlassian-api-token'
+aws secretsmanager put-secret-value \
+  --secret-id assurance-evidence-import/gdrive \
+  --secret-string file:///path/to/service-account-key.json
+aws secretsmanager put-secret-value \
+  --secret-id assurance-evidence-import/terraform \
+  --secret-string 'your-hcp-terraform-token'
+
+# 5. Run a sweep and check that it works.
+aws lambda invoke --function-name assurance-evidence-import:live /dev/stdout
+aws logs tail /aws/lambda/assurance-evidence-import --since 5m
+```
+
+Run only the `put-secret-value` commands for the connectors you enabled. The
+secret names use your `FunctionName`; `make outputs` shows them.
+
+The kickstart runs a full refresh as soon as the stack is created. That is
+before step 4, so its fetches fail on the empty secrets. Step 5 runs a sweep
+after the tokens are in place. The sweep collects every source link, and the
+log shows one `uploaded` line per document. In comment mode it also reads
+every existing comment on the watched controls: if some already contain
+document links, it uploads them and starts an assessment on each control
+whose link resolves to evidence. With no source links and no link comments
+yet, `{"ok": true, ...}` and zero uploads is normal. `{"ok": false}` carries
+the reason in `error` or `errors`. Before step 4, the reason is an empty
+secret.
+
+To see what a run did:
+
+```bash
+aws logs filter-log-events --log-group-name /aws/lambda/assurance-evidence-import \
+  --start-time $(($(date +%s) - 900))000 \
+  --filter-pattern '?uploaded ?"new-version" ?skip ?error ?"run-error" ?"run "' \
+  --query 'events[].message' --output text
+```
+
+In AWS Assurance, each collected document is an evidence item named after the
+document. Its link mode is `AUTO`, and its controls appear once the analysis
+finishes, usually within a few minutes. A document that matches no control of
+the project's frameworks stays without a link.
+
+`make deploy` tags every resource with `Application` and `ManagedBy`. To use
+your own tags, pass `TAGS`:
+
+```bash
+make deploy ARTIFACT_BUCKET=my-deployment-bucket \
+  TAGS="Application=assurance-evidence-import cost-center=my-team"
+```
+
+To deploy with the AWS console instead, run `make package
+ARTIFACT_BUCKET=...` and upload `build/packaged.yaml`. Acknowledge the IAM
+and transform capabilities when prompted.
+
+## Connector setup
+
+[CONNECTOR-SETUP.md](../CONNECTOR-SETUP.md) has step-by-step instructions for
+each connector. In short:
+
+- **Jira and Confluence** share one Atlassian API token. The token's account
+  must be able to see every page and issue that people link.
+- **Google Drive** uses a service-account JSON key. Share the Drive folders
+  that hold your documents with the service account's email address, with
+  view access. The connector requests read-only access.
+- **HCP Terraform** uses a team token for a team with the Read role on the
+  workspaces that people link, or on HCP Terraform Free an organization
+  token. Organization links, which import policy sets, need the Manage
+  policies permission. For Terraform Enterprise, set `TerraformHost`.
 
 ## Files
 
@@ -48,34 +151,7 @@ the zip.
 
 ## What the stack creates
 
-```
-  compliance engineer
-          │  comment mode only: paste a document link into a control comment
-          ▼
-  ┌─────────────────────┐
-  │    AWS Assurance    │◀────────── evidence + assessment ──────────┐
-  └─────────────────────┘                                            │
-          │ comment events (CloudTrail data events)                  │
-  your account                                                       │
-  ┌───────┼─────────────────────────────────────────────────┐        │
-  │       ▼                                                 │        │
-  │  CloudTrail trail ──▶ comment log group (kept 1 day)    │        │
-  │  (comment mode only)    │ subscription filter           │        │
-  │                         ▼                               │        │
-  │  Scheduler ──sweep──▶ Lambda "live" alias ──────────────┼────────┘
-  │                         ▲             │                 │
-  │  default event bus ─────┘             │                 │
-  │  (requests, kickstart,                │                 │
-  │   source links changed)               │                 │
-  │                                       │                 │
-  │  Parameter Store (source links)       │                 │
-  │  Secrets Manager (connector tokens)   │                 │
-  │  CloudWatch Logs (function log)       │                 │
-  └───────────────────────────────────────┼─────────────────┘
-                                          │ fetch document
-                                          ▼
-  Jira · Confluence · Google Drive · HCP Terraform
-```
+![Evidence import architecture](../docs/architecture.png)
 
 The stack creates the function and its `live` alias, the sweep schedule, the
 Parameter Store parameter that holds the source links, the EventBridge rules
@@ -250,102 +326,6 @@ title. The first run that sees such a document migrates it once: it creates
 the new item and moves the old item's control links to it. This happens only
 when the document is unchanged since that import. Otherwise the old item stays
 linked beside the new one, and you can unlink it by hand.
-
-## Requirements
-
-- The AWS CLI v2, with credentials for the account that holds your Assurance
-  environment.
-- An S3 bucket for the deployment package. The function needs no state
-  bucket.
-- To build the deployment zip: Python 3, `zip`, the DejaVu fonts, and network
-  access to PyPI. The build is reproducible from the pinned `requirements.lock`
-  and the fonts on your build host.
-
-## Deploy
-
-```bash
-# 1. Build the deployment zip. `make build` builds it from the library at
-#    ../library in this repository and writes build/assurance-evidence-import.zip,
-#    where the template expects it.
-make build
-
-# 2. Configure. Put the links to collect in SourceLinks.
-cp parameters.example.env parameters.env && $EDITOR parameters.env
-
-# 3. Upload the zip and deploy the stack.
-make deploy ARTIFACT_BUCKET=my-deployment-bucket
-
-# 4. Put your tokens into the secrets the stack created.
-make outputs
-aws secretsmanager put-secret-value \
-  --secret-id assurance-evidence-import/atlassian \
-  --secret-string 'your-atlassian-api-token'
-aws secretsmanager put-secret-value \
-  --secret-id assurance-evidence-import/gdrive \
-  --secret-string file:///path/to/service-account-key.json
-aws secretsmanager put-secret-value \
-  --secret-id assurance-evidence-import/terraform \
-  --secret-string 'your-hcp-terraform-token'
-
-# 5. Run a sweep and check that it works.
-aws lambda invoke --function-name assurance-evidence-import:live /dev/stdout
-aws logs tail /aws/lambda/assurance-evidence-import --since 5m
-```
-
-Run only the `put-secret-value` commands for the connectors you enabled. The
-secret names use your `FunctionName`; `make outputs` shows them.
-
-The kickstart runs a full refresh as soon as the stack is created. That is
-before step 4, so its fetches fail on the empty secrets. Step 5 runs a sweep
-after the tokens are in place. The sweep collects every source link, and the
-log shows one `uploaded` line per document. In comment mode it also reads
-every existing comment on the watched controls: if some already contain
-document links, it uploads them and starts an assessment on each control
-whose link resolves to evidence. With no source links and no link comments
-yet, `{"ok": true, ...}` and zero uploads is normal. `{"ok": false}` carries
-the reason in `error` or `errors`. Before step 4, the reason is an empty
-secret.
-
-To see what a run did:
-
-```bash
-aws logs filter-log-events --log-group-name /aws/lambda/assurance-evidence-import \
-  --start-time $(($(date +%s) - 900))000 \
-  --filter-pattern '?uploaded ?"new-version" ?skip ?error ?"run-error" ?"run "' \
-  --query 'events[].message' --output text
-```
-
-In AWS Assurance, each collected document is an evidence item named after the
-document. Its link mode is `AUTO`, and its controls appear once the analysis
-finishes, usually within a few minutes. A document that matches no control of
-the project's frameworks stays without a link.
-
-`make deploy` tags every resource with `Application` and `ManagedBy`. To use
-your own tags, pass `TAGS`:
-
-```bash
-make deploy ARTIFACT_BUCKET=my-deployment-bucket \
-  TAGS="Application=assurance-evidence-import cost-center=my-team"
-```
-
-To deploy with the AWS console instead, run `make package
-ARTIFACT_BUCKET=...` and upload `build/packaged.yaml`. Acknowledge the IAM
-and transform capabilities when prompted.
-
-## Connector setup
-
-[CONNECTOR-SETUP.md](../CONNECTOR-SETUP.md) has step-by-step instructions for
-each connector. In short:
-
-- **Jira and Confluence** share one Atlassian API token. The token's account
-  must be able to see every page and issue that people link.
-- **Google Drive** uses a service-account JSON key. Share the Drive folders
-  that hold your documents with the service account's email address, with
-  view access. The connector requests read-only access.
-- **HCP Terraform** uses a team token for a team with the Read role on the
-  workspaces that people link, or on HCP Terraform Free an organization
-  token. Organization links, which import policy sets, need the Manage
-  policies permission. For Terraform Enterprise, set `TerraformHost`.
 
 ## Updating
 

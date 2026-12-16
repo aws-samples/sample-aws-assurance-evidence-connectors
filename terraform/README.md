@@ -10,7 +10,8 @@ You choose the documents in one of two ways, or both.
 - **Source links.** You set `source_links` to a list of links: a document, or
   a folder, site, page tree, repository or organization that is collected as a
   whole. The function uploads each document with `linkMode=AUTO`, and AWS
-  Assurance links it to the controls it is relevant to. This is the default.
+  Assurance links it to the controls it is relevant to. This is the default, and the
+  recommended way to start.
 - **Comment mode.** A compliance engineer pastes a link into a comment on a
   control. The function attaches the document to that control as evidence and
   re-runs the assessment. Comment mode is off unless you turn it on with
@@ -20,6 +21,89 @@ A scheduled sweep picks up changes to the documents themselves.
 
 No file in this repository contains a credential. See
 [Credential handling](#credential-handling).
+
+## Quickstart
+
+Apply the configuration, then put your connector credentials into the
+secrets Terraform creates. [Connector setup](#connector-setup) lists the
+credentials each connector needs.
+
+### Prerequisites
+
+- Terraform 1.9 or later and AWS provider 6.0 or later. The 1.9 floor applies to
+  this root, which uses cross-variable validation. The module itself needs only
+  1.6, so calling it from an older root works. Each release is tested on
+  Terraform 1.16, 1.9 and (for the module) 1.6, and on AWS provider 6.0.0 and
+  the version in `.terraform.lock.hcl`.
+- No state bucket. The function keeps no state of its own. `state_bucket` and
+  `state_prefix` from earlier releases are deprecated and ignored, so an old
+  `terraform.tfvars` still plans. The module also keeps `schedule_expression`,
+  `schedule_interval_seconds` and `timeout_seconds` as deprecated, ignored
+  inputs, so existing module calls still plan. Terraform never managed the old
+  state bucket, so the bucket and its `watermark.json` stay until you delete
+  them.
+
+### Deploy
+
+```bash
+# 1. Build the deployment package. `make build` builds it from the library at
+#    ../library in this repository and writes build/assurance-evidence-import.zip
+#    (see "Building the package" below).
+make build
+
+# 2. Configure. Put the links to collect in source_links.
+cp terraform.tfvars.example terraform.tfvars && $EDITOR terraform.tfvars
+
+# 3. Deploy.
+terraform init
+terraform plan
+terraform apply
+
+# 4. Put your credentials into the secrets Terraform created. Terraform never
+#    sees these values. This step is required. Run only the commands for the
+#    connectors you enabled; CONNECTOR-SETUP.md explains how to create each
+#    credential.
+aws secretsmanager put-secret-value \
+  --secret-id "$(terraform output -raw atlassian_secret_name)" \
+  --secret-string 'your-atlassian-api-token'
+
+# With gdrive_enabled = true, the secret takes a Google service-account
+# JSON key. The service account needs Viewer on the Drive folders that hold
+# your documents.
+aws secretsmanager put-secret-value \
+  --secret-id "$(terraform output -raw gdrive_secret_name)" \
+  --secret-string file:///path/to/service-account-key.json
+
+# With terraform_enabled = true, the secret takes an HCP Terraform team token,
+# or on HCP Terraform Free an organization token. See CONNECTOR-SETUP.md.
+aws secretsmanager put-secret-value \
+  --secret-id "$(terraform output -raw terraform_secret_name)" \
+  --secret-string 'your-hcp-terraform-token'
+
+# 5. Run a sweep to verify. A successful apply alone does not prove the
+#    function works.
+aws lambda invoke --function-name "$(terraform output -raw function_name):live" /dev/stdout
+aws logs tail "$(terraform output -raw log_group)" --since 5m
+```
+
+The kickstart runs a full refresh during the first apply. That is before
+step 4, so its fetches fail on the empty secrets. Step 5 runs a sweep after the
+credentials are in place. The sweep collects every source link, and the log
+shows one `uploaded` line per document. A run that returns `{"ok": true, ...}`
+with zero uploads is normal when there is no source link and no comment links
+a document yet. `{"ok": false}` carries the reason in `error` or `errors`.
+Before step 4, that reason is the empty secret.
+
+In AWS Assurance, each collected document is an evidence item named after the
+document. Its link mode is `AUTO`, and its controls appear once the analysis
+finishes, usually within a few minutes. A document that matches no control of
+the project's frameworks stays without a link.
+
+## Connector setup
+
+[CONNECTOR-SETUP.md](../CONNECTOR-SETUP.md) has step-by-step instructions for
+each connector: which account or app to create, the narrowest permissions it
+needs, and which secret its credential goes into.
 
 ## Repository layout
 
@@ -99,34 +183,7 @@ its resources only make sense as a set, and none is useful alone.
 
 ## Architecture
 
-```
-  compliance engineer
-          │  comment mode only: paste a document link into a control comment
-          ▼
-  ┌─────────────────────┐
-  │    AWS Assurance    │◀────────── evidence + assessment ──────────┐
-  └─────────────────────┘                                            │
-          │ comment events (CloudTrail data events)                  │
-  your account                                                       │
-  ┌───────┼─────────────────────────────────────────────────┐        │
-  │       ▼                                                 │        │
-  │  CloudTrail trail ──▶ comment log group (kept 1 day)    │        │
-  │  (comment mode only)    │ subscription filter           │        │
-  │                         ▼                               │        │
-  │  Scheduler ──sweep──▶ Lambda "live" alias ──────────────┼────────┘
-  │                         ▲             │                 │
-  │  default event bus ─────┘             │                 │
-  │  (requests, kickstart,                │                 │
-  │   source links changed)               │                 │
-  │                                       │                 │
-  │  Parameter Store (source links)       │                 │
-  │  Secrets Manager (connector tokens)   │                 │
-  │  CloudWatch Logs (function log)       │                 │
-  └───────────────────────────────────────┼─────────────────┘
-                                          │ fetch document
-                                          ▼
-  Jira · Confluence · Google Drive · HCP Terraform
-```
+![Evidence import architecture](../docs/architecture.png)
 
 Every trigger invokes the function's `live` alias. The trail and the comment
 log group exist only with `comment_trigger = "create-trail"`. The module then
@@ -292,63 +349,7 @@ the new item and moves the old item's control links to it. This happens only
 when the document is unchanged since that import. Otherwise the old item stays
 linked beside the new one, and you can unlink it by hand.
 
-## Deployment
-
-```bash
-# 1. Build the deployment package. `make build` builds it from the library at
-#    ../library in this repository and writes build/assurance-evidence-import.zip
-#    (see "Building the package" below).
-make build
-
-# 2. Configure. Put the links to collect in source_links.
-cp terraform.tfvars.example terraform.tfvars && $EDITOR terraform.tfvars
-
-# 3. Deploy.
-terraform init
-terraform plan
-terraform apply
-
-# 4. Put your credentials into the secrets Terraform created. Terraform never
-#    sees these values. This step is required. Run only the commands for the
-#    connectors you enabled; CONNECTOR-SETUP.md explains how to create each
-#    credential.
-aws secretsmanager put-secret-value \
-  --secret-id "$(terraform output -raw atlassian_secret_name)" \
-  --secret-string 'your-atlassian-api-token'
-
-# With gdrive_enabled = true, the secret takes a Google service-account
-# JSON key. The service account needs Viewer on the Drive folders that hold
-# your documents.
-aws secretsmanager put-secret-value \
-  --secret-id "$(terraform output -raw gdrive_secret_name)" \
-  --secret-string file:///path/to/service-account-key.json
-
-# With terraform_enabled = true, the secret takes an HCP Terraform team token,
-# or on HCP Terraform Free an organization token. See CONNECTOR-SETUP.md.
-aws secretsmanager put-secret-value \
-  --secret-id "$(terraform output -raw terraform_secret_name)" \
-  --secret-string 'your-hcp-terraform-token'
-
-# 5. Run a sweep to verify. A successful apply alone does not prove the
-#    function works.
-aws lambda invoke --function-name "$(terraform output -raw function_name):live" /dev/stdout
-aws logs tail "$(terraform output -raw log_group)" --since 5m
-```
-
-The kickstart runs a full refresh during the first apply. That is before
-step 4, so its fetches fail on the empty secrets. Step 5 runs a sweep after the
-credentials are in place. The sweep collects every source link, and the log
-shows one `uploaded` line per document. A run that returns `{"ok": true, ...}`
-with zero uploads is normal when there is no source link and no comment links
-a document yet. `{"ok": false}` carries the reason in `error` or `errors`.
-Before step 4, that reason is the empty secret.
-
-In AWS Assurance, each collected document is an evidence item named after the
-document. Its link mode is `AUTO`, and its controls appear once the analysis
-finishes, usually within a few minutes. A document that matches no control of
-the project's frameworks stays without a link.
-
-### Updating from a release before 2.0.0
+## Updating from a release before 2.0.0
 
 - The default of `comment_trigger` is now `none`. A deployment that relied on
   the earlier default, `create-trail`, must now set it:
@@ -364,7 +365,7 @@ the project's frameworks stays without a link.
   Parameter Store, and the module creates one parameter and one EventBridge
   rule.
 
-### Building the package
+## Building the package
 
 `make build` builds the deployment package from the library at `../library` in
 this repository and writes `build/assurance-evidence-import.zip`:
@@ -390,22 +391,7 @@ checksum depends on your build host in two ways:
   OpenSSL. Both work. `requirements.lock` accepts both, and
   `requirements.extra-hashes` lists the second one.
 
-### Prerequisites
-
-- Terraform 1.9 or later and AWS provider 6.0 or later. The 1.9 floor applies to
-  this root, which uses cross-variable validation. The module itself needs only
-  1.6, so calling it from an older root works. Each release is tested on
-  Terraform 1.16, 1.9 and (for the module) 1.6, and on AWS provider 6.0.0 and
-  the version in `.terraform.lock.hcl`.
-- No state bucket. The function keeps no state of its own. `state_bucket` and
-  `state_prefix` from earlier releases are deprecated and ignored, so an old
-  `terraform.tfvars` still plans. The module also keeps `schedule_expression`,
-  `schedule_interval_seconds` and `timeout_seconds` as deprecated, ignored
-  inputs, so existing module calls still plan. Terraform never managed the old
-  state bucket, so the bucket and its `watermark.json` stay until you delete
-  them.
-
-### The provider lock file
+## The provider lock file
 
 `.terraform.lock.hcl` pins the AWS provider to the version this release was
 tested with, and records its checksums for Linux, macOS and Windows on x86 and
@@ -413,7 +399,7 @@ ARM. `terraform init` installs exactly that version and refuses a download that
 does not match. To move to a newer provider, run `terraform init -upgrade`;
 Terraform updates the lock file, which you then keep with your configuration.
 
-### Third-party attribution
+## Third-party attribution
 
 `THIRD-PARTY-LICENSES.txt` lists every open-source component in the deployment
 zip, with its version, source, copyright notices and full license text. It is
@@ -486,12 +472,6 @@ Terraform never reads it, stores it, or shows it in a diff. To rotate a token,
 run `put-secret-value` again. No apply is needed and no drift appears.
 
 Jira and Confluence share one Atlassian token, so they share one secret.
-
-## Connector setup
-
-[CONNECTOR-SETUP.md](../CONNECTOR-SETUP.md) has step-by-step instructions for
-each connector: which account or app to create, the narrowest permissions it
-needs, and which secret its credential goes into.
 
 ## Atomic deploys
 
